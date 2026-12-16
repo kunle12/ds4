@@ -4153,17 +4153,36 @@ static int dist_run_coordinator_generation(
     uint64_t rng = gen->seed ? gen->seed :
         ((uint64_t)time(NULL) ^ ((uint64_t)getpid() << 32) ^ (uint64_t)clock());
     const int eos = ds4_token_eos(state->engine);
+    const uint32_t vocab = ds4_engine_vocab_size(state->engine);
+    float *presence_bias = NULL;
+    if (gen->sampling.presence_penalty != 0.0f) {
+        presence_bias = calloc(vocab, sizeof(presence_bias[0]));
+        if (!presence_bias) {
+            fprintf(stderr, "ds4: distributed coordinator: out of memory for sampling state\n");
+            free(logits);
+            ds4_tokens_free(&prompt);
+            ds4_session_free(session);
+            dist_route_plan_free(&plan);
+            return 1;
+        }
+    }
     ds4_tokens transcript = {0};
     ds4_tokens_copy(&transcript, &prompt);
     while (generated < max_tokens) {
+        if (presence_bias) {
+            for (uint32_t i = 0; i < vocab; i++) logits[i] -= presence_bias[i];
+        }
         int token = ds4_sample_logits(logits,
-                                      ds4_engine_vocab_size(state->engine),
-                                      gen->temperature,
-                                      0,
-                                      gen->top_p,
-                                      gen->min_p,
+                                      vocab,
+                                      gen->sampling.temperature,
+                                      gen->sampling.top_k,
+                                      gen->sampling.top_p,
+                                      gen->sampling.min_p,
                                       &rng);
         if (token == eos) break;
+        if (presence_bias && token >= 0 && (uint32_t)token < vocab) {
+            presence_bias[token] = gen->sampling.presence_penalty;
+        }
 
         size_t len = 0;
         char *text = ds4_token_text(state->engine, token, &len);
@@ -4195,6 +4214,7 @@ static int dist_run_coordinator_generation(
                                                          sizeof(err)) != 0) {
                 fprintf(stderr, "ds4: distributed decode recovery failed: %s\n", err);
                 ds4_tokens_free(&transcript);
+                free(presence_bias);
                 free(logits);
                 ds4_tokens_free(&prompt);
                 ds4_session_free(session);
@@ -4206,6 +4226,7 @@ static int dist_run_coordinator_generation(
     fputc('\n', stdout);
 
     ds4_tokens_free(&transcript);
+    free(presence_bias);
     free(logits);
     ds4_tokens_free(&prompt);
     ds4_session_free(session);

@@ -59,6 +59,15 @@ kernel advantage likely does not transfer. The streaming guard is the correct
 minimal state. (Design item recorded in
 `ds4-glm53-ssd-streaming-regression.md` §6.)
 
+### Next-layer router lookahead — tested and rejected (2026-12-16)
+On titan (Mac Studio M4 Max), single-Mac GLM 5.3 Q4_K `--ssd-streaming` at a
+4096-token frontier with 32 greedy tokens: forcing lookahead off gave 7.63 t/s
+decode, forcing it on gave 5.61 t/s, with identical decode-logit hashes. The
+extra per-layer HC/router work and speculative `F_RDADVISE` traffic cost more
+than the overlap. The per-layer Metal command-batch wait also means the hint
+cannot be issued until the current layer has finished. Do not enable this
+forecast by default; revisit only with a pipelined multi-layer schedule.
+
 ## Deferred (cost or risk, not blockers)
 
 ### Single-Mac 512K and MTP-at-512K re-verify

@@ -2491,9 +2491,7 @@ int main(int argc, char **argv) {
             .dump_logprobs_top_k = cfg.gen.dump_logprobs_top_k,
             .n_predict = cfg.gen.n_predict,
             .ctx_size = cfg.gen.ctx_size,
-            .temperature = cfg.gen.sampling.temperature,
-            .top_p = cfg.gen.sampling.top_p,
-            .min_p = cfg.gen.sampling.min_p,
+            .sampling = cfg.gen.sampling,
             .seed = cfg.gen.seed,
             .think_mode = cfg.gen.think_mode,
         };

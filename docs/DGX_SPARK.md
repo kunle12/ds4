@@ -135,6 +135,9 @@ Q4 does not fit resident on one Spark, and GLM Spark-to-Spark tensor parallelism
 not implemented (the two-Mac RDMA instructions do not apply to GLM on CUDA). The
 supported way to run GLM 5.3 Flash at Q4_K is the **pipeline split** against a
 128 GB Mac — see the Q4_K pipeline example in [DISTRIBUTED.md](DISTRIBUTED.md).
+Do not try Q4_K with `--ssd-streaming` on a single Spark: the 178 GiB model plus
+the graph/cache working set exceeds the 121 GiB host, and the observed result on
+2026-12-16 was an OOM-style reboot of the machine.
 Measured on the pair at ctx 524288 on a 286,646-token prompt: **415.0 t/s prefill /
 121.1 ms per token** with the Mac on `0:20` and the Spark on `21:output`, which is the
 recommended split. The previously used `0:23` / `24:output` gives 356.3 t/s and

@@ -26,9 +26,7 @@ typedef struct {
     int dump_logprobs_top_k;
     int n_predict;
     int ctx_size;
-    float temperature;
-    float top_p;
-    float min_p;
+    ds4_sampling_options sampling;
     uint64_t seed;
     ds4_think_mode think_mode;
 } ds4_dist_generation_options;
